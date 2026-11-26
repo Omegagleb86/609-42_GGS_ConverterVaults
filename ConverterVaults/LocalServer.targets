@@ -1,0 +1,41 @@
+<Project>
+  <!-- Publish before items are assigned/copied. Never inherit MAUI's target framework into the web project. -->
+  <Target Name="PrepareBundledLocalServer" BeforeTargets="PrepareForBuild;_CollectBundleResources;AssignTargetPaths"
+          Condition="'$(TargetFramework)' != '' and '$(DesignTimeBuild)' != 'true' and '$(SkipLocalServerPublish)' != 'true'">
+    <PropertyGroup>
+      <_LocalServerRuntime Condition="$([MSBuild]::IsOSPlatform('windows'))">win-x64</_LocalServerRuntime>
+      <_LocalServerRuntime Condition="$([MSBuild]::IsOSPlatform('windows')) and $(RuntimeIdentifier.Contains('arm64'))">win-arm64</_LocalServerRuntime>
+      <_LocalServerRuntime Condition="'$(TargetFramework)' == 'net10.0-maccatalyst'">osx-x64</_LocalServerRuntime>
+      <_LocalServerRuntime Condition="'$(TargetFramework)' == 'net10.0-maccatalyst' and ($(RuntimeIdentifier.Contains('arm64')) or ('$(RuntimeIdentifier)' == '' and $(NETCoreSdkRuntimeIdentifier.Contains('arm64'))))">osx-arm64</_LocalServerRuntime>
+      <_LocalServerSelfContained Condition="'$(Configuration)' == 'Release'">true</_LocalServerSelfContained>
+      <_LocalServerSelfContained Condition="'$(Configuration)' != 'Release'">false</_LocalServerSelfContained>
+      <_LocalServerPublishDir>$(MSBuildProjectDirectory)/obj/local-server/$(Configuration)/$(_LocalServerRuntime)/</_LocalServerPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_LocalServerPublishDir)" />
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)/../ConverterVaults.Server/ConverterVaults.Server.csproj&quot; -c $(Configuration) -r $(_LocalServerRuntime) --self-contained $(_LocalServerSelfContained) -p:UseAppHost=$(_LocalServerSelfContained) -p:UseSharedCompilation=false -m:1 -o &quot;$(_LocalServerPublishDir)&quot;" />
+    <Exec Condition="'$(TargetFramework)' == 'net10.0-maccatalyst' and '$(_LocalServerSelfContained)' == 'true'"
+          Command="codesign --force --sign - --entitlements &quot;$(MSBuildProjectDirectory)/Platforms/MacCatalyst/ServerEntitlements.plist&quot; &quot;$(_LocalServerPublishDir)ConverterVaults.Server&quot;" />
+    <ItemGroup>
+      <_LocalServerFile Include="$(_LocalServerPublishDir)**/*" Exclude="$(_LocalServerPublishDir)data/**" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-maccatalyst'">
+      <BundleResource Include="@(_LocalServerFile)">
+        <LogicalName>server/%(_LocalServerFile.RecursiveDir)%(_LocalServerFile.Filename)%(_LocalServerFile.Extension)</LogicalName>
+      </BundleResource>
+    </ItemGroup>
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('windows'))">
+      <None Include="@(_LocalServerFile)">
+        <TargetPath>server/%(_LocalServerFile.RecursiveDir)%(_LocalServerFile.Filename)%(_LocalServerFile.Extension)</TargetPath>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+  <!-- Resource copying may not preserve executable permissions; fix them before signing the outer app. -->
+  <Target Name="MakeBundledServerExecutable" BeforeTargets="_CodesignAppBundle;Codesign"
+          Condition="'$(TargetFramework)' == 'net10.0-maccatalyst' and '$(Configuration)' == 'Release'">
+    <Exec Condition="Exists('$(AppBundleDir)/Contents/Resources/server/ConverterVaults.Server')"
+          Command="chmod +x &quot;$(AppBundleDir)/Contents/Resources/server/ConverterVaults.Server&quot;" />
+  </Target>
+</Project>

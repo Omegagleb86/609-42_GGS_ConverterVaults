@@ -1,0 +1,8 @@
+# Папки для инициализации проекта
+bin
+obj
+artifacts/
+TestResults/
+ConverterVaults.Server/data/
+*.binlog
+.DS_Store

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:core="clr-namespace:ConverterVaults.Core;assembly=ConverterVaults.Core"
+             x:Class="ConverterVaults.MainPage" x:DataType="core:ConverterViewModel"
+             Title="Конвертер валют" BackgroundColor="{AppThemeBinding Light=#F5F6FA, Dark=#151821}">
+    <ScrollView>
+        <VerticalStackLayout Padding="28" Spacing="24" MaximumWidthRequest="840" HorizontalOptions="Fill">
+            <Label Text="Конвертер валют" FontSize="32" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Официальные курсы · пересчёт в обе стороны" FontSize="14" />
+            <HorizontalStackLayout Spacing="16">
+                <Label Text="Дата" VerticalOptions="Center" />
+                <DatePicker Date="{Binding SelectedDate, Mode=TwoWay}" Format="dd.MM.yyyy"
+                            MinimumDate="0001-01-01" MaximumDate="9999-12-31" WidthRequest="180"
+                            SemanticProperties.Description="Дата курса" />
+                <Button Text="Обновить" Command="{Binding RefreshCommand}" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding RateDescription}" FontSize="16" LineBreakMode="WordWrap" />
+            <Border Padding="20" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=White, Dark=#242936}">
+                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="24">
+                    <Grid ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="20" RowSpacing="6">
+                        <Label Text="Первая валюта" FontSize="12" />
+                        <Label Grid.Column="1" Text="Сумма" FontSize="12" />
+                        <Picker Grid.Row="1" ItemsSource="{Binding Currencies}" SelectedItem="{Binding LeftCurrency, Mode=TwoWay}"
+                                ItemDisplayBinding="{Binding DisplayName, x:DataType=core:CurrencyRate}"
+                                IsEnabled="{Binding HasRates}" Title="Выберите валюту" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding LeftAmount, Mode=TwoWay}"
+                               Keyboard="Numeric" IsEnabled="{Binding HasRates}" FontSize="24"
+                               SemanticProperties.Description="Сумма в первой валюте" />
+                    </Grid>
+                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E5E7EB, Dark=#454B5B}" />
+                    <Grid ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="20" RowSpacing="6">
+                        <Label Text="Вторая валюта" FontSize="12" />
+                        <Label Grid.Column="1" Text="Сумма" FontSize="12" />
+                        <Picker Grid.Row="1" ItemsSource="{Binding Currencies}" SelectedItem="{Binding RightCurrency, Mode=TwoWay}"
+                                ItemDisplayBinding="{Binding DisplayName, x:DataType=core:CurrencyRate}"
+                                IsEnabled="{Binding HasRates}" Title="Выберите валюту" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding RightAmount, Mode=TwoWay}"
+                               Keyboard="Numeric" IsEnabled="{Binding HasRates}" FontSize="24"
+                               SemanticProperties.Description="Сумма во второй валюте" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start" />
+            <Label Text="{Binding Message}" LineBreakMode="WordWrap" FontSize="14" />
+            <Label Text="Можно изменить сумму в любом поле. Курс учитывает номинал валюты." FontSize="12" />
+            <Button Text="Источник: API для курсов ЦБ РФ" Clicked="OnSourceClicked" HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

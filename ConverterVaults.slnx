@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ConverterVaults/ConverterVaults.csproj" />
+  <Project Path="ConverterVaults.Core/ConverterVaults.Core.csproj" />
+  <Project Path="ConverterVaults.Infrastructure/ConverterVaults.Infrastructure.csproj" />
+  <Project Path="ConverterVaults.Server/ConverterVaults.Server.csproj" />
+  <Project Path="ConverterVaults.Test/ConverterVaults.Test.csproj" />
+</Solution>
