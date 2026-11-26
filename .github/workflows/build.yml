@@ -1,0 +1,115 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+      - name: Build tests and server
+        run: dotnet build ConverterVaults.Test/ConverterVaults.Test.csproj -c Release
+      - name: Run MSTest with mocks
+        run: dotnet ConverterVaults.Test/bin/Release/net10.0/ConverterVaults.Test.dll --report-trx --results-directory artifacts/test-results
+      - name: Publish server
+        run: dotnet publish ConverterVaults.Server/ConverterVaults.Server.csproj -c Release --no-restore -o artifacts/server
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: artifacts/test-results/*.trx
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server
+          path: artifacts/server/
+          if-no-files-found: error
+
+  windows:
+    needs: tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --version 10.0.400
+      - name: Publish Windows application
+        run: >-
+          dotnet publish ConverterVaults/ConverterVaults.csproj
+          -c Release -f net10.0-windows10.0.19041.0 -r win-x64
+          --self-contained true -p:WindowsAppSDKSelfContained=true
+          -p:WindowsPackageType=None -o artifacts/windows
+      - name: Verify bundled server and writable data directory
+        shell: pwsh
+        run: |
+          $serverExe = Join-Path $PWD 'artifacts/windows/server/ConverterVaults.Server.exe'
+          if (!(Test-Path $serverExe)) { throw 'Bundled server executable is missing' }
+          if (!(Test-Path 'artifacts/windows/server/hostfxr.dll')) { throw 'Server must include the .NET runtime' }
+          $serverData = Join-Path $env:RUNNER_TEMP 'ConverterVaultsSmokeData'
+          $process = Start-Process -FilePath $serverExe -ArgumentList @('--urls', 'http://127.0.0.1:15080', '--Cache:Directory', "`"$serverData`"") -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              if ($process.HasExited) { throw 'Bundled server exited before readiness' }
+              try {
+                $health = Invoke-RestMethod 'http://127.0.0.1:15080/health' -TimeoutSec 1
+                if ($health.service -eq 'ConverterVaults.Server') { $ready = $true; break }
+              } catch { }
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'Bundled server did not become ready' }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: artifacts/windows/
+          if-no-files-found: error
+
+  macos:
+    needs: tests
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+      - name: Install MAUI Mac Catalyst workload
+        run: dotnet workload install maui-maccatalyst --version 10.0.400
+      - name: Build Mac Catalyst application
+        run: >-
+          dotnet build ConverterVaults/ConverterVaults.csproj
+          -c Release -f net10.0-maccatalyst -p:RuntimeIdentifier=maccatalyst-arm64
+          -p:EnableCodeSigning=false -p:CreatePackage=false
+      - name: Archive app bundle
+        run: |
+          mkdir -p artifacts
+          test -x ConverterVaults/bin/Release/net10.0-maccatalyst/maccatalyst-arm64/ConverterVaults.app/Contents/Resources/server/ConverterVaults.Server
+          ditto -c -k --keepParent ConverterVaults/bin/Release/net10.0-maccatalyst/maccatalyst-arm64/ConverterVaults.app artifacts/macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: artifacts/macos-arm64.zip
+          if-no-files-found: error
