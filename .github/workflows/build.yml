@@ -55,7 +55,7 @@ jobs:
         run: >-
           dotnet publish ConverterVaults/ConverterVaults.csproj
           -c Release -f net10.0-windows10.0.19041.0 -r win-x64
-          --self-contained true -p:WindowsAppSDKSelfContained=true
+          --self-contained true -p:WindowsAppSDKSelfContained=false
           -p:WindowsPackageType=None -o artifacts/windows
       - name: Verify bundled server and writable data directory
         shell: pwsh
