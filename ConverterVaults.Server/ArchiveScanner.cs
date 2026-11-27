@@ -13,7 +13,7 @@ public interface IArchiveScanner
 
 public sealed class ArchiveScanner : IArchiveScanner
 {
-    public static readonly DateOnly LowerBound = new(1901, 1, 1);
+    public static readonly DateOnly LowerBound = new(1950, 1, 1);
     private readonly IRateCache cache;
     private readonly IHostApplicationLifetime lifetime;
     private readonly ILogger<ArchiveScanner> logger;

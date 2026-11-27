@@ -99,6 +99,6 @@ public sealed class SearchJobs(RateResolver resolver, IArchiveScanner scanner, I
         }
         var checkedDate = date < ArchiveScanner.LowerBound || job.CheckedDay <= ArchiveScanner.LowerBound.DayNumber
             ? scanner.Progress.NextDate : DateOnly.FromDayNumber(Volatile.Read(ref job.CheckedDay));
-        return new(RateStatus.Searching, date, Message: "Поиск курсов продолжается. Первичная проверка архива с 1901 года может занять несколько дней; прогресс сохраняется на сервере.", CheckedDate: checkedDate);
+        return new(RateStatus.Searching, date, Message: "Поиск курсов продолжается. Первичная проверка архива с 1950 года может занять несколько дней; прогресс сохраняется на сервере.", CheckedDate: checkedDate);
     }
 }

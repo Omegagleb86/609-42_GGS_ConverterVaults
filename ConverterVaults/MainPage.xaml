@@ -11,7 +11,7 @@
             <HorizontalStackLayout Spacing="16">
                 <Label Text="Дата" VerticalOptions="Center" />
                 <DatePicker Date="{Binding SelectedDate, Mode=TwoWay}" Format="dd.MM.yyyy"
-                            MinimumDate="0001-01-01" MaximumDate="9999-12-31" WidthRequest="180"
+                            MinimumDate="1950-01-01" MaximumDate="2100-12-31" WidthRequest="180"
                             SemanticProperties.Description="Дата курса" />
                 <Button Text="Обновить" Command="{Binding RefreshCommand}" />
             </HorizontalStackLayout>

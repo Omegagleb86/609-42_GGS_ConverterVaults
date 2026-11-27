@@ -107,16 +107,16 @@ public sealed class ViewModelTests
     [TestMethod]
     public async Task EarliestResult_KeepsSelectedDate()
     {
-        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Ready, d, Fixtures.Snapshot(new(1901, 1, 3)), ResolutionKind.Earliest)) };
+        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Ready, d, Fixtures.Snapshot(new(1950, 1, 3)), ResolutionKind.Earliest)) };
         using var vm = Create(client); vm.SelectedDate = new(1807, 1, 1); await vm.CurrentLoad;
         Assert.AreEqual(new DateTime(1807, 1, 1), vm.SelectedDate);
     }
     [TestMethod]
     public async Task EarliestResult_DisplaysActualDate()
     {
-        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Ready, d, Fixtures.Snapshot(new(1901, 1, 3)), ResolutionKind.Earliest)) };
+        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Ready, d, Fixtures.Snapshot(new(1950, 1, 3)), ResolutionKind.Earliest)) };
         using var vm = Create(client); vm.SelectedDate = new(1807, 1, 1); await vm.CurrentLoad;
-        StringAssert.Contains(vm.RateDescription, "03.01.1901");
+        StringAssert.Contains(vm.RateDescription, "03.01.1950");
     }
     [TestMethod]
     public async Task FutureResult_ExplainsFallback()
@@ -174,9 +174,9 @@ public sealed class ViewModelTests
     [TestMethod]
     public async Task Searching_ShowsProgress()
     {
-        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Searching, d, CheckedDate: new(1901, 2, 3))) };
+        var client = new RatesClientMock { Behavior = (d, _) => Task.FromResult(new RatesResponse(RateStatus.Searching, d, CheckedDate: new(1950, 2, 3))) };
         var vm = Create(client); var load = vm.RefreshAsync();
         var message = vm.Message; vm.Dispose(); await load;
-        StringAssert.Contains(message, "03.02.1901");
+        StringAssert.Contains(message, "03.02.1950");
     }
 }
