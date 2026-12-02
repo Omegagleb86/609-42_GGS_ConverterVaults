@@ -108,7 +108,7 @@ public sealed class ConverterViewModel : INotifyPropertyChanged, IDisposable
                 Changed(nameof(LeftCurrency)); Changed(nameof(RightCurrency));
                 RateDescription = response.Kind switch
                 {
-                    ResolutionKind.Earliest => $"На {date:dd.MM.yyyy} данных нет. Самый ранний доступный курс на {snapshot.Date:dd.MM.yyyy} (поиск с 1950 года).",
+                    ResolutionKind.Earliest => $"На {date:dd.MM.yyyy} данных нет. Самый ранний доступный курс на {snapshot.Date:dd.MM.yyyy} (поиск с 2001 года).",
                     ResolutionKind.Latest => $"Выбрана будущая дата. Последний доступный курс на {snapshot.Date:dd.MM.yyyy}.",
                     ResolutionKind.Previous => $"На {date:dd.MM.yyyy} курса нет. Использован курс на {snapshot.Date:dd.MM.yyyy}.",
                     _ => $"Курс на {snapshot.Date:dd.MM.yyyy}"

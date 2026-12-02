@@ -13,7 +13,7 @@ public interface IArchiveScanner
 
 public sealed class ArchiveScanner : IArchiveScanner
 {
-    public static readonly DateOnly LowerBound = new(1950, 1, 1);
+    public static readonly DateOnly LowerBound = new(2001, 1, 1);
     private readonly IRateCache cache;
     private readonly IHostApplicationLifetime lifetime;
     private readonly ILogger<ArchiveScanner> logger;
@@ -59,6 +59,7 @@ public sealed class ArchiveScanner : IArchiveScanner
 
     private async Task<RateSnapshot?> ScanAsync()
     {
+        using var priority = SourceRequestPriority.BeginBackground();
         var token = lifetime.ApplicationStopping;
         try
         {
@@ -87,21 +88,5 @@ public sealed class ArchiveScanner : IArchiveScanner
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception ex)
         { logger.LogError(ex, "Archive search paused at {Date}", Progress.NextDate); throw; }
-    }
-}
-
-// Only resume a search that was previously started by a user; a fresh server does not scan eagerly.
-public sealed class ArchiveResumeService(IArchiveScanner scanner, CacheOptions options, ILogger<ArchiveResumeService> logger) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        if (!File.Exists(Path.Combine(options.Directory, "archive-progress.json")) || scanner.Progress.First is not null) return;
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try { await scanner.FindFirstAsync(stoppingToken); return; }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception ex) { logger.LogError(ex, "Cannot resume archive search; retrying in one minute"); }
-            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
-        }
     }
 }

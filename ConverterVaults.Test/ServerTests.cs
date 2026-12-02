@@ -24,13 +24,13 @@ public sealed class ResolverTests
         Assert.AreEqual(available, result.Snapshot?.Date);
     }
     [TestMethod]
-    public async Task DateBefore1950_ReturnsEarliestRate()
+    public async Task DateBefore2001_ReturnsEarliestRate()
     {
         var result = await Create(new()).ResolveAsync(new(1807, 1, 1), _ => { }, default);
-        Assert.AreEqual(new DateOnly(1950, 1, 3), result.Snapshot?.Date);
+        Assert.AreEqual(new DateOnly(2001, 1, 3), result.Snapshot?.Date);
     }
     [TestMethod]
-    public async Task DateBefore1950_DoesNotQueryEarlierArchive()
+    public async Task DateBefore2001_DoesNotQueryEarlierArchive()
     {
         var cache = new CacheMock(); await Create(cache).ResolveAsync(new(1807, 1, 1), _ => { }, default);
         Assert.IsEmpty(cache.Calls);
@@ -173,28 +173,41 @@ public sealed class ArchiveTests
     private ArchiveScanner Create(CacheMock cache) => new(cache, options, lifetime, new ClockMock(), NullLogger<ArchiveScanner>.Instance);
 
     [TestMethod]
-    public async Task FirstSearch_StartsAt1950()
+    public async Task FirstSearch_StartsAt2001()
     {
         var cache = new CacheMock(); await Create(cache).FindFirstAsync(default);
         Assert.AreEqual(ArchiveScanner.LowerBound, cache.Calls.First());
     }
     [TestMethod]
-    public async Task LegacyCheckpointBefore1950_RestartsAtNewBoundary()
+    public async Task LegacyCheckpointBefore2001_RestartsAtNewBoundary()
     {
         await AtomicFile.WriteAsync(Path.Combine(options.Directory, "archive-progress.json"),
-            new ArchiveProgress(new DateOnly(1901, 2, 1)), default);
+            new ArchiveProgress(new DateOnly(1950, 2, 1)), default);
         var cache = new CacheMock();
         await Create(cache).FindFirstAsync(default);
-        Assert.AreEqual(new DateOnly(1950, 1, 1), cache.Calls.First());
+        Assert.AreEqual(new DateOnly(2001, 1, 1), cache.Calls.First());
     }
 
     [TestMethod]
-    public async Task LegacyFirstRateBefore1950_IsNotReused()
+    public async Task LegacyFirstRateBefore2001_IsNotReused()
     {
         await AtomicFile.WriteAsync(Path.Combine(options.Directory, "archive-progress.json"),
-            new ArchiveProgress(new DateOnly(1901, 2, 1), Fixtures.Snapshot(new(1901, 2, 1))), default);
+            new ArchiveProgress(new DateOnly(1950, 2, 1), Fixtures.Snapshot(new(1950, 2, 1))), default);
         var result = await Create(new CacheMock()).FindFirstAsync(default);
-        Assert.AreEqual(new DateOnly(1950, 1, 1), result?.Date);
+        Assert.AreEqual(new DateOnly(2001, 1, 1), result?.Date);
+    }
+
+    [TestMethod]
+    public async Task CheckpointAfter2001_ContinuesFromSavedDate()
+    {
+        var savedDate = new DateOnly(2005, 6, 1);
+        await AtomicFile.WriteAsync(Path.Combine(options.Directory, "archive-progress.json"),
+            new ArchiveProgress(savedDate, ExhaustedThrough: savedDate.AddDays(-1)), default);
+        var cache = new CacheMock();
+
+        await Create(cache).FindFirstAsync(default);
+
+        Assert.AreEqual(savedDate, cache.Calls.First());
     }
 
     [TestMethod]

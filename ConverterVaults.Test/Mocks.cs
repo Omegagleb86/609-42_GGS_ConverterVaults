@@ -32,7 +32,7 @@ internal sealed class CacheMock : IRateCache
 internal sealed class ScannerMock : IArchiveScanner
 {
     public ArchiveProgress Progress { get; set; } = new(ArchiveScanner.LowerBound);
-    public RateSnapshot? First { get; set; } = Fixtures.Snapshot(new(1950, 1, 3));
+    public RateSnapshot? First { get; set; } = Fixtures.Snapshot(new(2001, 1, 3));
     public Task<RateSnapshot?> FindFirstAsync(CancellationToken token) => Task.FromResult(First);
 }
 internal sealed class LifetimeMock : IHostApplicationLifetime, IDisposable

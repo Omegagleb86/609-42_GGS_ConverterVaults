@@ -26,7 +26,9 @@ public sealed class HttpTests
     [TestInitialize] public void Setup() => directory = Path.Combine(Path.GetTempPath(), "http-tests-" + Guid.NewGuid().ToString("N"));
     [TestCleanup] public void Cleanup() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     private SourceClient Create(HttpClient http) => new(http,
-        new SourceThrottle(new CacheOptions { Directory = directory }, NullLogger<SourceThrottle>.Instance), NullLogger<SourceClient>.Instance);
+        new SourceThrottleMock(),
+        new SourceResilience(NullLogger<SourceResilience>.Instance, TimeSpan.Zero, TimeSpan.FromSeconds(30)),
+        NullLogger<SourceClient>.Instance);
     private static HttpClient Client(HttpHandlerMock mock) => new(mock) { BaseAddress = new("https://www.cbr-xml-daily.ru/") };
 
     [TestMethod]
